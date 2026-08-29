@@ -13,8 +13,18 @@ intellij {
 	downloadSources.set(true)
 }
 
+java {
+	sourceCompatibility = JavaVersion.VERSION_17
+	targetCompatibility = JavaVersion.VERSION_17
+}
+
 tasks.withType<KotlinCompile> {
 	kotlinOptions.jvmTarget = "17"
+}
+
+tasks.withType<JavaCompile> {
+	sourceCompatibility = "17"
+	targetCompatibility = "17"
 }
 
 dependencies {
