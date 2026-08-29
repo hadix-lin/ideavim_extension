@@ -15,4 +15,7 @@ interface InputMethodSwitcher {
 
 	/** 切换输入法到英文 */
 	fun switchToEnglish()
+
+	/** 切换到 insert 模式指定的输入法 */
+	fun switchToInsertInputMethod() {}
 }

@@ -1,5 +1,6 @@
 package io.github.hadixlin.iss.mac
 
+import com.maddyhome.idea.vim.VimPlugin
 import io.github.hadixlin.iss.InputMethodSwitcher
 import io.github.hadixlin.iss.mac.MacNative.getCurrentInputSourceID
 import io.github.hadixlin.iss.mac.MacNative.switchInputSource
@@ -48,6 +49,25 @@ class MacInputMethodSwitcher(
 		switchInputSource(nonEnglish)
 	}
 
+	override fun switchToInsertInputMethod() {
+		val target = resolveUnFocusedTarget() ?: return
+		if (target.isNotBlank()) {
+			switchInputSource(target)
+		}
+	}
+
+	private fun resolveUnFocusedTarget(): String? {
+		val variableService = VimPlugin.getVariableService()
+		val enabled = variableService.getGlobalVariableValue(SWITCH_WHEN_UN_FOCUSED_WINDOW_FLAG)
+			?.asBoolean() ?: false
+		if (!enabled) {
+			return null
+		}
+		return variableService.getGlobalVariableValue(SWITCH_WHEN_UN_FOCUSED_WINDOW_ID)
+			?.asString()
+			?: variableService.getGlobalVariableValue(INPUT_SOURCE_IN_INSERT)?.asString()
+	}
+
 	@Suppress("SpellCheckingInspection")
 	companion object {
 		private const val KEY_LAYOUT_US = "com.apple.keylayout.US"
@@ -55,5 +75,12 @@ class MacInputMethodSwitcher(
 		private const val KEY_LAYOUT_UNICODEHEX = "com.apple.keylayout.UnicodeHexInput"
 		private val ENGLISH_INPUT_SOURCE_CANDIDATE = arrayOf(KEY_LAYOUT_UNICODEHEX, KEY_LAYOUT_ABC, KEY_LAYOUT_US)
 		private var ENGLISH_INPUT_SOURCE: String = ""
+
+		/** 是否启用窗口失焦切换输入法 */
+		private const val SWITCH_WHEN_UN_FOCUSED_WINDOW_FLAG = "switch_when_un_focused_window_flag"
+		/** 失焦时切换到的输入法 ID */
+		private const val SWITCH_WHEN_UN_FOCUSED_WINDOW_ID = "switch_when_un_focused_window_id"
+
+		private const val INPUT_SOURCE_IN_INSERT = "keep_input_source_in_insert"
 	}
 }

@@ -13,6 +13,8 @@ import com.maddyhome.idea.vim.command.CommandState
 import com.maddyhome.idea.vim.listener.VimInsertListener
 import org.apache.commons.lang3.CharUtils
 import org.apache.commons.lang3.StringUtils
+import java.awt.KeyboardFocusManager
+import java.beans.PropertyChangeListener
 import java.lang.Long.MAX_VALUE
 import java.util.*
 import java.util.concurrent.ArrayBlockingQueue
@@ -51,6 +53,9 @@ object InputMethodAutoSwitcher {
     private val switcher = SystemInputMethodSwitcher()
 
     private var messageBusConnection: MessageBusConnection? = null
+
+    /** 全局焦点监听器 (用于触发失焦切换输入法) */
+    private var globalFocusListener: PropertyChangeListener? = null
 
     private val exitInsertModeListener = object : CommandListener {
         override fun beforeCommandFinished(commandEvent: CommandEvent) {
@@ -132,6 +137,7 @@ object InputMethodAutoSwitcher {
         }
         registerExitInsertModeListener()
         registerFocusChangeListener()
+        registerGlobalFocusListener()
         if (restoreInInsert) {
             registerVimInsertListener()
         }
@@ -160,6 +166,33 @@ object InputMethodAutoSwitcher {
         eventMulticaster.addFocusChangeListener(focusListener) {}
     }
 
+    private fun registerGlobalFocusListener() {
+        // 用 JVM 全局 KeyboardFocusManager 监听 IDE 进程级失焦:
+        // focusedWindow 从某个 Window 变为 null 即视为切到其他 App.
+        val listener = PropertyChangeListener { evt ->
+            if (evt.propertyName != "focusedWindow") return@PropertyChangeListener
+            val newFocus = evt.newValue
+            val oldFocus = evt.oldValue
+            // oldFocus != null 且 newFocus == null 表示从某个 IDEA 窗口切走 (切到其他 App)
+            if (oldFocus != null && newFocus == null) {
+                if (!enabled || !VimPlugin.isEnabled()) {
+                    return@PropertyChangeListener
+                }
+                executor?.execute { switcher.switchToInsertInputMethod() }
+            }
+        }
+        KeyboardFocusManager.getCurrentKeyboardFocusManager()
+            .addPropertyChangeListener("focusedWindow", listener)
+        globalFocusListener = listener
+    }
+
+    private fun unregisterGlobalFocusListener() {
+        val listener = globalFocusListener ?: return
+        KeyboardFocusManager.getCurrentKeyboardFocusManager()
+            .removePropertyChangeListener("focusedWindow", listener)
+        globalFocusListener = null
+    }
+
     private val focusListener = object : FocusChangeListener {
 
         override fun focusLost(editor: Editor) {
@@ -183,6 +216,7 @@ object InputMethodAutoSwitcher {
         }
         unregisterVimInsertListener()
         unregisterExitInsertModeListener()
+        unregisterGlobalFocusListener()
         executor?.shutdown()
         enabled = false
     }

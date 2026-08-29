@@ -71,6 +71,10 @@ class SystemInputMethodSwitcher
 		delegate.restore()
 	}
 
+	override fun switchToInsertInputMethod() {
+		delegate.switchToInsertInputMethod()
+	}
+
 	companion object {
 		private const val INPUT_SOURCE_IN_NORMAL = "keep_input_source_in_normal"
 		private const val INPUT_SOURCE_IN_INSERT = "keep_input_source_in_insert"
