@@ -30,9 +30,9 @@ class SystemInputMethodSwitcher
 
 			SystemUtils.IS_OS_MAC -> {
 				if (english != null) {
-					MacInputMethodSwitcher(english.asString(), nonEnglish = nonEnglish?.asString())
+					MacInputMethodSwitcher(english.toVimString().value, nonEnglish = nonEnglish?.toVimString()?.value)
 				} else {
-					MacInputMethodSwitcher(nonEnglish = nonEnglish?.asString())
+					MacInputMethodSwitcher(nonEnglish = nonEnglish?.toVimString()?.value)
 				}
 			}
 
@@ -89,7 +89,7 @@ class SystemInputMethodSwitcher
 		}
 
 		fun canUseRimeAscii(): Boolean {
-			val rimeAscii = VimPlugin.getVariableService().getGlobalVariableValue(RIME_ASCII_MODE)?.asBoolean() ?: false
+			val rimeAscii = VimPlugin.getVariableService().getGlobalVariableValue(RIME_ASCII_MODE)?.toVimNumber()?.booleanValue ?: false
 			if (!rimeAscii) {
 				return false
 			}

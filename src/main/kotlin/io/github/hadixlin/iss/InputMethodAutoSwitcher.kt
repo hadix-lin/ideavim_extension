@@ -1,5 +1,6 @@
 package io.github.hadixlin.iss
 
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.CommandEvent
 import com.intellij.openapi.command.CommandListener
@@ -7,14 +8,17 @@ import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.ex.EditorEventMulticasterEx
 import com.intellij.openapi.editor.ex.FocusChangeListener
+import com.intellij.openapi.util.Disposer
 import com.intellij.util.messages.MessageBusConnection
 import com.maddyhome.idea.vim.VimPlugin
-import com.maddyhome.idea.vim.command.CommandState
-import com.maddyhome.idea.vim.listener.VimInsertListener
+import com.maddyhome.idea.vim.api.VimEditor
+import com.maddyhome.idea.vim.api.injector
+import com.maddyhome.idea.vim.common.ModeChangeListener
+import com.maddyhome.idea.vim.newapi.ij
+import com.maddyhome.idea.vim.state.mode.Mode
 import org.apache.commons.lang3.CharUtils
 import org.apache.commons.lang3.StringUtils
 import java.lang.Long.MAX_VALUE
-import java.util.*
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -24,9 +28,9 @@ import kotlin.math.min
 object InputMethodAutoSwitcher {
     private val VIM_INSERT_EXIT_MODE_ACTION = arrayOf("Escape", "Esc", "VimInsertExitModeAction")
 
-    private val EDITING_MODES = EnumSet.of(
-        CommandState.Mode.INSERT,
-        CommandState.Mode.REPLACE
+    private val EDITING_MODES: Set<Mode> = setOf(
+        Mode.INSERT,
+        Mode.REPLACE
     )
 
     @Volatile
@@ -52,6 +56,8 @@ object InputMethodAutoSwitcher {
 
     private var messageBusConnection: MessageBusConnection? = null
 
+    private var focusListenerDisposable: Disposable? = null
+
     private val exitInsertModeListener = object : CommandListener {
         override fun beforeCommandFinished(commandEvent: CommandEvent) {
             val commandName = commandEvent.commandName
@@ -65,20 +71,23 @@ object InputMethodAutoSwitcher {
         }
     }
 
-    private val insertListener = object : VimInsertListener {
-        override fun insertModeStarted(editor: Editor) {
-            if (!editor.isInsertMode) {
+    private val insertListener = object : ModeChangeListener {
+        override fun modeChanged(editor: VimEditor, oldMode: Mode) {
+            if (editor.mode !is Mode.INSERT) {
+                return
+            }
+            if (!editor.ij.isInsertMode) {
                 return
             }
             if (contextAware) {
-                val text = editor.document.charsSequence
+                val text = editor.ij.document.charsSequence
                 if (text.isEmpty()) {
                     return
                 }
-                val pos = editor.caretModel.primaryCaret.offset
+                val pos = editor.ij.caretModel.primaryCaret.offset
                 val closeChars = text.subSequence(
                     max(pos - 1, 0),
-                    min(pos + 1, editor.document.textLength)
+                    min(pos + 1, editor.ij.document.textLength)
                 )
                 if (closeChars.any { it.isLetter() }) {
                     if (closeChars.any { it.isLetter() && CharUtils.isAsciiPrintable(it) }) {
@@ -147,17 +156,28 @@ object InputMethodAutoSwitcher {
     }
 
     private fun registerVimInsertListener() {
-        VimPlugin.getChange().addInsertListener(insertListener)
+        injector.listenersNotifier.modeChangeListeners.add(insertListener)
     }
 
     private fun unregisterVimInsertListener() {
-        VimPlugin.getChange().removeInsertListener(insertListener)
+        injector.listenersNotifier.modeChangeListeners.remove(insertListener)
     }
 
     private fun registerFocusChangeListener() {
+        unregisterFocusChangeListener()
         val eventMulticaster =
             EditorFactory.getInstance().eventMulticaster as? EditorEventMulticasterEx ?: return
-        eventMulticaster.addFocusChangeListener(focusListener) {}
+        val disposable =
+            Disposer.newDisposable(ApplicationManager.getApplication(), "ideavim_extension focus listener")
+        focusListenerDisposable = disposable
+        eventMulticaster.addFocusChangeListener(focusListener, disposable)
+    }
+
+    private fun unregisterFocusChangeListener() {
+        focusListenerDisposable?.let {
+            focusListenerDisposable = null
+            Disposer.dispose(it)
+        }
     }
 
     private val focusListener = object : FocusChangeListener {
@@ -169,8 +189,8 @@ object InputMethodAutoSwitcher {
             if (!enabled || !VimPlugin.isEnabled()) {
                 return
             }
-            val state = CommandState.getInstance(editor)
-            if (state.mode !in EDITING_MODES) {
+            val mode = injector.vimState.mode
+            if (mode !in EDITING_MODES) {
                 executor?.execute { switcher.switchToEnglish() }
             }
         }
@@ -183,6 +203,7 @@ object InputMethodAutoSwitcher {
         }
         unregisterVimInsertListener()
         unregisterExitInsertModeListener()
+        unregisterFocusChangeListener()
         executor?.shutdown()
         enabled = false
     }

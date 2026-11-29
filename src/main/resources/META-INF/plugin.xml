@@ -11,19 +11,20 @@
     <description><![CDATA[
       <p>The plugin is an extension of &#39;IdeaVim&#39; , can switch to English input method in normal mode and restore input method in insert mode.</p>
       <h3>How To Enable:</h3>
-      <p>auto-switch feature is disabled by default</p>
+      <p>auto-switch feature is disabled by default (both options default to off). Enabling <code>:set keep-english-in-normal-and-restore-in-insert</code> also turns on <code>:set keep-english-in-normal</code>, so it doesn't need to be set separately.</p>
       <p>
         enable the feature with the commands below, input in normal mode:
       <ul>
         <li><code>:set keep-english-in-normal</code> enable auto-switch feature</li>
         <li><code>:set keep-english-in-normal-and-restore-in-insert</code> restore input method when return insert mode.</li>
-        <li><code>:set nokeep-english-in-normal-and-restore-in-insert</code> keep auto-switch feature, but doesn't restore input method when return insert mode</li>
+        <li><code>:set nokeep-english-in-normal-and-restore-in-insert</code> stop restoring input method when returning to insert mode, and turn off <code>keep-english-in-normal</code> if this option enabled it (an explicit setting is preserved)</li>
         <li><code>:set nokeep-english-in-normal</code> disable auto-switch feature</li>
       </ul>
       You can also add `set keep-english-in-normal[-and-restore-in-insert]` to the `~/.ideavimrc` file and restart IDE to enable the feature.
       <br/>
 
       </p>
+      <p>Requires IntelliJ IDEA 2026.3 (build 263) or later, IdeaVim 2.49.1 or later.</p>
       <h3>Notice:</h3>
       <p>The plugin support MacOS and Windows and Linux(with fcitx)</p>
       <p>
@@ -42,17 +43,18 @@
       <p><a href="https://github.com/hadix-lin/ideavim_extension">GitHub Repository</a>Source and Feedback</p>
       <br/>
       <p>为IdeaVim插件增加自动切换为英文输入法的功能<br></p>
-      <p>输入法自动切换功能不会默认启用</p>
+      <p>输入法自动切换功能不会默认启用（两个选项默认均为关闭）。注意：启用 <code>:set keep-english-in-normal-and-restore-in-insert</code> 时会同时开启 <code>:set keep-english-in-normal</code>，无需再单独设置。</p>
       <p>
         编辑器中normal模式下输入输入下面的指令以启用自动切换输入法功能：
       <ul>
         <li><code>:set keep-english-in-normal</code> 开启输入法自动切换功能</li>
         <li><code>:set keep-english-in-normal-and-restore-in-insert</code> 回到insert模式时恢复输入法</li>
-        <li><code>:set nokeep-english-in-normal-and-restore-in-insert</code> 保留输入法自动切换功能，但是回到insert模式不恢复输入法</li>
+        <li><code>:set nokeep-english-in-normal-and-restore-in-insert</code> 回到insert模式时不再恢复输入法，并关闭由该选项自动开启的 <code>keep-english-in-normal</code>（显式设置过的不会关闭）</li>
         <li><code>:set nokeep-english-in-normal</code> 关闭输入法自动切换功能</li>
       </ul>
       也可以通过将`set keep-english-in-normal[-and-restore-in-insert]`加入到`~/.ideavimrc`文件中并重启IDE来启用插件功能。
       </p>
+      <p>需要 IntelliJ IDEA 2026.3（build 263）或更高版本，以及 IdeaVim 2.49.1 或更高版本。</p>
       <h3>注意:支持MacOS和Windows, 通过fcitx-remote支持Linux</h3>
       <p>
       MacOS需要开启英语美国键盘或ABC键盘<br/>
@@ -79,6 +81,10 @@
     ]]></description>
 
     <change-notes><![CDATA[
+      <p>1.9.0<br/>
+        Compatible with IntelliJ IDEA 2026.3 (build 263+), JDK 25 and IdeaVim 2.49.1; build migrated to IntelliJ Platform Gradle Plugin 2.x, and the distribution is now named <code>ideavim_extension-&lt;version&gt;.zip</code><br/>
+        Fix <code>context_aware</code> restore decisions when the caret is at the end of the file and when the surrounding characters are not adjacent ASCII letters<br/>
+        Turn off <code>keep-english-in-normal</code> when <code>-and-restore-in-insert</code> is turned off after it enabled the option implicitly; <code>context_aware</code> now defaults to 0 as documented<br/>
       <p>1.7.4<br/>
         Fixed the problem that the input method couldn't be switch automatically due to install the Chinese language pack mentioned in [issue] <a href="https://github.com/hadix-lin/ideavim_extension/issues/121">#121</a>
       <p>1.7.3<br/>
@@ -176,6 +182,10 @@
       </p>
       <br/>
 
+      <p>1.9.0<br/>
+        适配 IntelliJ IDEA 2026.3（build 263）、JDK 25 与 IdeaVim 2.49.1，构建迁移到 IntelliJ Platform Gradle Plugin 2.x，构建产物更名为 <code>ideavim_extension-&lt;version&gt;.zip</code><br/>
+        修正 <code>context_aware</code> 在光标位于文件末尾、以及相邻字符不是 ASCII 字母时，恢复输入法判断不准确的问题<br/>
+        取消 <code>keep-english-in-normal-and-restore-in-insert</code> 时，关闭由该选项自动开启的 <code>keep-english-in-normal</code>；<code>context_aware</code> 未设置时默认值修正为 0，与文档一致<br/>
       <p>1.7.4<br/>
         修正[issue] <a href="https://github.com/hadix-lin/ideavim_extension/issues/121">#121</a>中提到的由于安装中文语言包导致无法自动切换输入法的问题
       <p>1.7.3<br/>
@@ -273,7 +283,7 @@
     ]]>
     </change-notes>
 
-    <idea-version since-build="231"/>
+    <idea-version since-build="263"/>
 
     <depends>com.intellij.modules.lang</depends>
     <depends>IdeaVIM</depends>

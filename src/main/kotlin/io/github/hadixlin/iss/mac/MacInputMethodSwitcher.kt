@@ -3,7 +3,7 @@ package io.github.hadixlin.iss.mac
 import io.github.hadixlin.iss.InputMethodSwitcher
 import io.github.hadixlin.iss.mac.MacNative.getCurrentInputSourceID
 import io.github.hadixlin.iss.mac.MacNative.switchInputSource
-import org.apache.commons.lang.StringUtils.EMPTY
+import org.apache.commons.lang3.StringUtils.EMPTY
 
 /**
  * @author hadix

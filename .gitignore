@@ -88,3 +88,7 @@ fabric.properties
 # gradle
 gradlew*
 gradle/
+.intellijPlatform/
+
+# local MCP / editor tooling config (machine specific)
+opencode.json

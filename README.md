@@ -20,19 +20,21 @@
 gradle buildPlugin
 ```
 
-之后会生成 **build/distributions/IdeaVimExtension-\*.\*.\*.zip**.
+之后会生成 **build/distributions/ideavim_extension-\*.\*.\*.zip**（2.x 插件按项目目录名命名，1.9.0 起为 `ideavim_extension-1.9.0.zip`）。
+
+构建环境要求：JDK 25；目标平台为 IntelliJ IDEA 2026.3（build 263）或更高版本，依赖 IdeaVim 2.49.1。
 
 通过idea的插件配置对话框选择 **install plugin from disk**即可安装该插件
 
 ## 使用
 
-输入法自动切换功能**不会**默认启用.
+输入法自动切换功能**不会**默认启用（两个选项默认均为关闭）。注意：启用 `:set keep-english-in-normal-and-restore-in-insert` 时会同时开启 `keep-english-in-normal`，无需再单独设置。
 
 编辑器中normal模式下输入下面的指令来启用自动切换输入法功能：
 
 * `:set keep-english-in-normal` 开启输入法自动切换功能
 * `:set keep-english-in-normal-and-restore-in-insert` 回到insert模式时恢复输入法
-* `:set nokeep-english-in-normal-and-restore-in-insert` 保留输入法自动切换功能，但是回到insert模式不恢复输入法
+* `:set nokeep-english-in-normal-and-restore-in-insert` 回到insert模式时不再恢复输入法，并关闭由该选项自动开启的 `keep-english-in-normal`（显式设置过的不会关闭）
 * `:set nokeep-english-in-normal` 关闭输入法自动切换功能
 
 也可以通过将`set keep-english-in-normal[-and-restore-in-insert]`加入到`~/.ideavimrc`文件中并重启IDE来启用插件功能
@@ -59,6 +61,18 @@ Linux 下的 fcitx5-rime 可以设置 `let rime_ascii = 1` 在 normal 模式使�
   - `fcitx5-rime > 5.0.8`
 
 ## 更新历史
+* 1.9.0
+
+  适配 IntelliJ IDEA 2026.3（build 263）、JDK 25 与 IdeaVim 2.49.1，构建迁移到 IntelliJ Platform Gradle Plugin 2.x，构建产物更名为 `ideavim_extension-<version>.zip`
+
+  修正 `context_aware` 在光标位于文件末尾、以及相邻字符不是 ASCII 字母时，恢复输入法判断不准确的问题
+
+  取消 `:set nokeep-english-in-normal-and-restore-in-insert` 时，关闭由该选项自动开启的 `keep-english-in-normal`；`context_aware` 未设置时默认值修正为 0（与文档一致）
+
+* 1.8.1 / 1.8.0
+
+  兼容性维护版本，未单独记录变更
+
 * 1.7.4 
 
   修正[issue] <a href="https://github.com/hadix-lin/ideavim_extension/issues/121">#121</a>中提到的由于安装中文语言包导致无法自动切换输入法的问题 
@@ -187,7 +201,7 @@ insert mode.
 
 ### How To Enable:
 
-Auto-switch feature is enabled by default
+Auto-switch feature is disabled by default (both options default to off). Note: enabling `:set keep-english-in-normal-and-restore-in-insert` also turns on `:set keep-english-in-normal`, so it doesn't need to be set separately.
 
 You can also, In normal mode ,in an editor input <code>:set keep-english-in-normal</code> to enable the auto-switch
 feature.
@@ -197,7 +211,7 @@ return insert mode.
 
 Or add the command to the file `~/.ideavimrc`.
 
-Use `:set nokeep-english-in-normal[-and-restore-in-insert]` to disable the auto-switch feature.
+Use `:set nokeep-english-in-normal` to disable the auto-switch feature. `:set nokeep-english-in-normal-and-restore-in-insert` stops restoring the previous input method in insert mode and also turns off `keep-english-in-normal` if that option had enabled it (an explicit `:set keep-english-in-normal` is preserved).
 
 ### Notice:
 
