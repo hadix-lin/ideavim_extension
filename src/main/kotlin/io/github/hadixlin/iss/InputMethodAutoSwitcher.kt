@@ -13,8 +13,6 @@ import com.intellij.util.messages.MessageBusConnection
 import com.maddyhome.idea.vim.VimPlugin
 import com.maddyhome.idea.vim.api.VimEditor
 import com.maddyhome.idea.vim.api.injector
-import com.maddyhome.idea.vim.common.ModeChangeListener
-import com.maddyhome.idea.vim.newapi.ij
 import com.maddyhome.idea.vim.state.mode.Mode
 import org.apache.commons.lang3.CharUtils
 import org.apache.commons.lang3.StringUtils
@@ -38,9 +36,7 @@ object InputMethodAutoSwitcher {
         set(value) {
             field = value
             if (value) {
-                registerVimInsertListener()
-            } else {
-                unregisterVimInsertListener()
+                lastMode = injector.vimState.mode
             }
         }
 
@@ -52,6 +48,9 @@ object InputMethodAutoSwitcher {
 
     private var executor: ThreadPoolExecutor? = null
 
+    @Volatile
+    private var lastMode: Mode? = null
+
     private val switcher = SystemInputMethodSwitcher()
 
     private var messageBusConnection: MessageBusConnection? = null
@@ -60,64 +59,60 @@ object InputMethodAutoSwitcher {
 
     private val exitInsertModeListener = object : CommandListener {
         override fun beforeCommandFinished(commandEvent: CommandEvent) {
+            handleModeChange()
+
             val commandName = commandEvent.commandName
-            if (StringUtils.isBlank(commandName)) {
-                return
-            }
-            if (commandName in VIM_INSERT_EXIT_MODE_ACTION) {
+            if (!StringUtils.isBlank(commandName) && commandName in VIM_INSERT_EXIT_MODE_ACTION) {
                 executor?.execute { switcher.storeCurrentThenSwitchToEnglish() }
-                return
             }
         }
     }
 
-    private val insertListener = object : ModeChangeListener {
-        override fun modeChanged(editor: VimEditor, oldMode: Mode) {
-            if (editor.mode !is Mode.INSERT) {
-                return
-            }
-            if (!editor.ij.isInsertMode) {
-                return
-            }
-            if (contextAware) {
-                val text = editor.ij.document.charsSequence
-                if (text.isEmpty()) {
-                    return
-                }
-                val pos = editor.ij.caretModel.primaryCaret.offset
-                val closeChars = text.subSequence(
-                    max(pos - 1, 0),
-                    min(pos + 1, editor.ij.document.textLength)
-                )
-                if (closeChars.any { it.isLetter() }) {
-                    if (closeChars.any { it.isLetter() && CharUtils.isAsciiPrintable(it) }) {
-                        return
-                    }
-                } else {
-                    val distantLetters = mutableListOf<Char>()
-                    // Check backward for previous letter
-                    for (i in (max(pos - 1, 0)) downTo 0) {
-                        val c = text[i]
-                        if (c.isLetter()) {
-                            distantLetters.add(c)
-                            break
-                        }
-                    }
-                    // Check forward for next letter
-                    for (i in pos until text.length) {
-                        val c = text[i]
-                        if (c.isLetter()) {
-                            distantLetters.add(c)
-                            break
-                        }
-                    }
-                    if (distantLetters.isEmpty() || distantLetters.any { CharUtils.isAsciiPrintable(it) }) {
-                        return
-                    }
-                }
-            }
-            executor?.execute { switcher.restore() }
+    private fun handleModeChange() {
+        val mode = injector.vimState.mode
+        val previousMode = lastMode
+        lastMode = mode
+        if (!restoreInInsert || previousMode is Mode.INSERT || mode !is Mode.INSERT) {
+            return
         }
+        val editor = injector.editorGroup.getSelectedEditor()
+        if (contextAware && editor != null && shouldSkipRestore(editor)) {
+            return
+        }
+        executor?.execute { switcher.restore() }
+    }
+
+    private fun shouldSkipRestore(editor: VimEditor): Boolean {
+        val text = editor.text()
+        if (text.isEmpty()) {
+            return true
+        }
+        val pos = editor.primaryCaret().offset
+        val closeChars = text.subSequence(
+            max(pos - 1, 0),
+            min(pos + 1, text.length)
+        )
+        if (closeChars.any { it.isLetter() }) {
+            return closeChars.any { it.isLetter() && CharUtils.isAsciiPrintable(it) }
+        }
+        val distantLetters = mutableListOf<Char>()
+        // Check backward for previous letter
+        for (i in (max(pos - 1, 0)) downTo 0) {
+            val c = text[i]
+            if (c.isLetter()) {
+                distantLetters.add(c)
+                break
+            }
+        }
+        // Check forward for next letter
+        for (i in pos until text.length) {
+            val c = text[i]
+            if (c.isLetter()) {
+                distantLetters.add(c)
+                break
+            }
+        }
+        return distantLetters.isEmpty() || distantLetters.any { CharUtils.isAsciiPrintable(it) }
     }
 
     fun enable() {
@@ -125,6 +120,7 @@ object InputMethodAutoSwitcher {
             return
         }
         enabled = true
+        lastMode = injector.vimState.mode
         if (executor?.isShutdown != false) {
             executor = ThreadPoolExecutor(
                 1, 1,
@@ -141,9 +137,6 @@ object InputMethodAutoSwitcher {
         }
         registerExitInsertModeListener()
         registerFocusChangeListener()
-        if (restoreInInsert) {
-            registerVimInsertListener()
-        }
     }
 
     private fun registerExitInsertModeListener() {
@@ -153,14 +146,6 @@ object InputMethodAutoSwitcher {
 
     private fun unregisterExitInsertModeListener() {
         messageBusConnection?.disconnect()
-    }
-
-    private fun registerVimInsertListener() {
-        injector.listenersNotifier.modeChangeListeners.add(insertListener)
-    }
-
-    private fun unregisterVimInsertListener() {
-        injector.listenersNotifier.modeChangeListeners.remove(insertListener)
     }
 
     private fun registerFocusChangeListener() {
@@ -201,7 +186,6 @@ object InputMethodAutoSwitcher {
         if (!enabled) {
             return
         }
-        unregisterVimInsertListener()
         unregisterExitInsertModeListener()
         unregisterFocusChangeListener()
         executor?.shutdown()

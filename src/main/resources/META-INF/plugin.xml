@@ -81,6 +81,8 @@
     ]]></description>
 
     <change-notes><![CDATA[
+      <p>1.9.1<br/>
+        Fix Plugin Verifier compatibility problems: use IdeaVim's <code>E518</code> resource-bundle key and avoid the internal <code>listenersNotifier</code> API by detecting insert-mode entry through platform command/mode transitions<br/>
       <p>1.9.0<br/>
         Compatible with IntelliJ IDEA 2026.3 (build 263+), JDK 25 and IdeaVim 2.49.1; build migrated to IntelliJ Platform Gradle Plugin 2.x, and the distribution is now named <code>ideavim_extension-&lt;version&gt;.zip</code><br/>
         Fix <code>context_aware</code> restore decisions when the caret is at the end of the file and when the surrounding characters are not adjacent ASCII letters<br/>
@@ -182,6 +184,8 @@
       </p>
       <br/>
 
+      <p>1.9.1<br/>
+        修正 Plugin Verifier 兼容性问题：改用 IdeaVim 的 <code>E518</code> 资源键，并通过平台命令/模式切换检测插入模式，避免使用内部的 <code>listenersNotifier</code> API<br/>
       <p>1.9.0<br/>
         适配 IntelliJ IDEA 2026.3（build 263）、JDK 25 与 IdeaVim 2.49.1，构建迁移到 IntelliJ Platform Gradle Plugin 2.x，构建产物更名为 <code>ideavim_extension-&lt;version&gt;.zip</code><br/>
         修正 <code>context_aware</code> 在光标位于文件末尾、以及相邻字符不是 ASCII 字母时，恢复输入法判断不准确的问题<br/>

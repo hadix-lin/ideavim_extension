@@ -52,7 +52,7 @@ class KeepEnglishInNormalAndRestoreInInsertExtension : VimExtension {
 
     private fun VimOptionGroup.keepEnglishInNormalOption(): ToggleOption =
         (getOption(KeepEnglishInNormalExtension.NAME)
-            ?: throw exExceptionMessage("option not found")) as ToggleOption
+            ?: throw exExceptionMessage("E518", KeepEnglishInNormalExtension.NAME)) as ToggleOption
 
     private fun VimOptionGroup.isGloballyEnabled(option: ToggleOption): Boolean =
         getOptionValue(option, OptionAccessScope.GLOBAL(null)).booleanValue

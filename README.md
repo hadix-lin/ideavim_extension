@@ -61,6 +61,10 @@ Linux 下的 fcitx5-rime 可以设置 `let rime_ascii = 1` 在 normal 模式使�
   - `fcitx5-rime > 5.0.8`
 
 ## 更新历史
+* 1.9.1
+
+  修正 Plugin Verifier 兼容性问题：改用 IdeaVim 的 `E518` 资源键；通过平台命令/模式切换检测插入模式，移除对内部 `listenersNotifier` API 的使用
+
 * 1.9.0
 
   适配 IntelliJ IDEA 2026.3（build 263）、JDK 25 与 IdeaVim 2.49.1，构建迁移到 IntelliJ Platform Gradle Plugin 2.x，构建产物更名为 `ideavim_extension-<version>.zip`
