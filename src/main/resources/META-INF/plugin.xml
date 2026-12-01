@@ -33,12 +33,14 @@
       Linux need fcitx-remote, or ibus<br/>
       </p>
       <p>
-      Support for controlling plugin behavior in ideavim.rc via the following three variables:<br/>
+      Support for controlling plugin behavior in ideavim.rc via the following four variables:<br/>
       <code>let keep_input_source_in_insert=[input source id]</code> set input method for non-English used in insert mode<br/>
       <code>let keep_input_source_in_normal=[input source id]</code> set input method for English used in normal mode<br/>
       Note: The above two variables are only valid in windows and macOS<br/>
       <code>let context_aware=1</code> When entering insert mode, judge whether to restore the input method according to the context, 0 to disable, 1 to enable<br/>
       Note: Only meaningful <code>when set keep-english-in-normal-and-restore-in-insert</code><br/>
+      <code>let restore_input_source_on_deactivate=1</code> restore the insert-mode input method when IDEA loses focus to another application, 0 to disable (default), 1 to enable<br/>
+      Note: uses the same input source as insert-mode restore; if no insert input source has been recorded or configured, nothing is switched.<br/>
       </p>
       <p><a href="https://github.com/hadix-lin/ideavim_extension">GitHub Repository</a>Source and Feedback</p>
       <br/>
@@ -62,12 +64,14 @@
       Linux需要使用fcitx输入法，通过fcitx-remote切换，或使用ibus输入引擎<br/>
       </p>
       <p>
-      支持在ideavim.rc中通过以下三个变量控制插件行为：<br/>
+      支持在ideavim.rc中通过以下四个变量控制插件行为：<br/>
       <code>let keep_input_source_in_insert=[input source id]</code> 设置insert模式使用的非英文输入法<br/>
       <code>let keep_input_source_in_normal=[input source id]</code> 设置normal模式使用的输入英文到输入法<br/>
       注意：上面两个变量仅在windows和macOS中有效<br/>
       <code>let context_aware=1</code> 进入insert模式时根据上下文判断是否恢复输入法，0禁用，1启用<br/>
       注意：仅在<code>set keep-english-in-normal-and-restore-in-insert</code>时有意义<br/>
+      <code>let restore_input_source_on_deactivate=1</code> 当 IDEA 失去焦点切换到其他应用时恢复 insert 模式使用的输入法，0禁用（默认），1启用<br/>
+      注意：该变量与恢复 insert 输入法使用同一个输入源；如果尚未记录或配置 insert 输入法，则不会执行切换。<br/>
       </p>
       <p>
       <pre>
@@ -81,6 +85,8 @@
     ]]></description>
 
     <change-notes><![CDATA[
+      <p>1.10.0<br/>
+        Add opt-in <code>restore_input_source_on_deactivate</code>: restore the insert-mode input source when IDEA loses focus to another application<br/>
       <p>1.9.1<br/>
         Fix Plugin Verifier compatibility problems: use IdeaVim's <code>E518</code> resource-bundle key and avoid the internal <code>listenersNotifier</code> API by detecting insert-mode entry through platform command/mode transitions<br/>
       <p>1.9.0<br/>
@@ -184,6 +190,8 @@
       </p>
       <br/>
 
+      <p>1.10.0<br/>
+        新增可选变量 <code>restore_input_source_on_deactivate</code>：IDEA 失去焦点切换到其他应用时恢复 insert 模式使用的输入法<br/>
       <p>1.9.1<br/>
         修正 Plugin Verifier 兼容性问题：改用 IdeaVim 的 <code>E518</code> 资源键，并通过平台命令/模式切换检测插入模式，避免使用内部的 <code>listenersNotifier</code> API<br/>
       <p>1.9.0<br/>

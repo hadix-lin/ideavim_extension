@@ -54,6 +54,10 @@ ideavim.rc中还可以通过以下几个变量控制插件行为：
 
 `let context_aware=1` 进入insert模式时根据上下文判断是否恢复输入法，0禁用，1启用
 
+`let restore_input_source_on_deactivate=1` 当 IDEA 失去焦点切换到其他应用时恢复 insert 模式使用的输入法，0禁用（默认），1启用
+
+注意：该变量与恢复 insert 输入法使用同一个输入源；如果尚未记录或配置 insert 输入法，则不会执行切换。
+
 Linux 下的 fcitx5-rime 可以设置 `let rime_ascii = 1` 在 normal 模式使用 Rime 的 ASCII Mode。
 
 版本要求：
@@ -61,6 +65,10 @@ Linux 下的 fcitx5-rime 可以设置 `let rime_ascii = 1` 在 normal 模式使�
   - `fcitx5-rime > 5.0.8`
 
 ## 更新历史
+* 1.10.0
+
+  新增可选变量 `restore_input_source_on_deactivate`：IDEA 失去焦点切换到其他应用时恢复 insert 模式使用的输入法
+
 * 1.9.1
 
   修正 Plugin Verifier 兼容性问题：改用 IdeaVim 的 `E518` 资源键；通过平台命令/模式切换检测插入模式，移除对内部 `listenersNotifier` API 的使用

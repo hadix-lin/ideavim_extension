@@ -1,6 +1,7 @@
 package io.github.hadixlin.iss
 
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.ApplicationActivationListener
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.CommandEvent
 import com.intellij.openapi.command.CommandListener
@@ -9,6 +10,7 @@ import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.ex.EditorEventMulticasterEx
 import com.intellij.openapi.editor.ex.FocusChangeListener
 import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.wm.IdeFrame
 import com.intellij.util.messages.MessageBusConnection
 import com.maddyhome.idea.vim.VimPlugin
 import com.maddyhome.idea.vim.api.VimEditor
@@ -25,6 +27,8 @@ import kotlin.math.min
 
 object InputMethodAutoSwitcher {
     private val VIM_INSERT_EXIT_MODE_ACTION = arrayOf("Escape", "Esc", "VimInsertExitModeAction")
+
+    private const val RESTORE_INPUT_SOURCE_ON_DEACTIVATE = "restore_input_source_on_deactivate"
 
     private val EDITING_MODES: Set<Mode> = setOf(
         Mode.INSERT,
@@ -64,6 +68,22 @@ object InputMethodAutoSwitcher {
             val commandName = commandEvent.commandName
             if (!StringUtils.isBlank(commandName) && commandName in VIM_INSERT_EXIT_MODE_ACTION) {
                 executor?.execute { switcher.storeCurrentThenSwitchToEnglish() }
+            }
+        }
+    }
+
+    private val appActivationListener = object : ApplicationActivationListener {
+        override fun applicationDeactivated(ideFrame: IdeFrame) {
+            if (!enabled || !VimPlugin.isEnabled()) {
+                return
+            }
+            executor?.execute {
+                val restoreOnDeactivate = VimPlugin.getVariableService()
+                    .getGlobalVariableValue(RESTORE_INPUT_SOURCE_ON_DEACTIVATE)
+                    ?.toVimNumber()?.booleanValue ?: false
+                if (restoreOnDeactivate) {
+                    switcher.restore()
+                }
             }
         }
     }
@@ -135,16 +155,17 @@ object InputMethodAutoSwitcher {
                 ThreadPoolExecutor.DiscardPolicy()
             )
         }
-        registerExitInsertModeListener()
+        registerMessageBusListeners()
         registerFocusChangeListener()
     }
 
-    private fun registerExitInsertModeListener() {
+    private fun registerMessageBusListeners() {
         messageBusConnection = ApplicationManager.getApplication().messageBus.connect()
         messageBusConnection?.subscribe(CommandListener.TOPIC, exitInsertModeListener)
+        messageBusConnection?.subscribe(ApplicationActivationListener.TOPIC, appActivationListener)
     }
 
-    private fun unregisterExitInsertModeListener() {
+    private fun unregisterMessageBusListeners() {
         messageBusConnection?.disconnect()
     }
 
@@ -186,7 +207,7 @@ object InputMethodAutoSwitcher {
         if (!enabled) {
             return
         }
-        unregisterExitInsertModeListener()
+        unregisterMessageBusListeners()
         unregisterFocusChangeListener()
         executor?.shutdown()
         enabled = false

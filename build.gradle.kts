@@ -22,7 +22,7 @@ dependencies {
 }
 
 group = "io.github.hadix"
-version = "1.9.1"
+version = "1.10.0"
 
 repositories {
 	mavenCentral()
