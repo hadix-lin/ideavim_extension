@@ -63,8 +63,8 @@ class SystemInputMethodSwitcher
 		delegate.switchToEnglish()
 	}
 
-	override fun storeCurrentThenSwitchToEnglish() {
-		delegate.storeCurrentThenSwitchToEnglish()
+	override fun storeCurrentThenSwitchToEnglish(recordCurrent: Boolean) {
+		delegate.storeCurrentThenSwitchToEnglish(recordCurrent)
 	}
 
 	override fun restore() {

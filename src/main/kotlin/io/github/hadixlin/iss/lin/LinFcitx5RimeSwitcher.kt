@@ -8,9 +8,11 @@ class LinFcitx5RimeSwitcher : InputMethodSwitcher {
 
     private var lastStatus = STATUS_ASCII
 
-	override fun storeCurrentThenSwitchToEnglish() {
+	override fun storeCurrentThenSwitchToEnglish(recordCurrent: Boolean) {
         val currentStatus = getFcitxRimeStatus()
-        lastStatus = currentStatus
+        if (recordCurrent) {
+            lastStatus = currentStatus
+        }
 		if (currentStatus == STATUS_IME){
 			switchToEnglish()
 		}
