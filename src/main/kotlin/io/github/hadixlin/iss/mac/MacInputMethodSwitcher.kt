@@ -14,13 +14,18 @@ class MacInputMethodSwitcher(
 	private var nonEnglish: String?
 ) : InputMethodSwitcher {
 
-	override fun storeCurrentThenSwitchToEnglish() {
+	/** 由 `keep_input_source_in_insert` 配置的 insert 输入法；为 null 时由用户每次退出 insert 时的输入法决定 */
+	private val configuredNonEnglish: String? = nonEnglish
+
+	override fun storeCurrentThenSwitchToEnglish(recordCurrent: Boolean) {
 		val current = getCurrentInputSourceID()
+		// 始终以用户离开 insert 模式时的输入法为准（包括 ABC 等英文输入法），
+		// 这样回到 insert 模式时不会再被强制切回第一次记录的中文输入法。
+		if (recordCurrent && configuredNonEnglish == null) {
+			nonEnglish = current
+		}
 		if (ENGLISH_INPUT_SOURCE == current) {
 			return
-		}
-		if (nonEnglish == null) {
-			this.nonEnglish = current
 		}
 		switchToEnglish()
 	}

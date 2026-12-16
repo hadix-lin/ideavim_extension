@@ -7,12 +7,14 @@ import java.util.concurrent.TimeUnit
 class LinuxIbusSwitcher : InputMethodSwitcher {
 
 	private var lastStatus: String = STATUS_ENGLISH
-	override fun storeCurrentThenSwitchToEnglish() {
+	override fun storeCurrentThenSwitchToEnglish(recordCurrent: Boolean) {
 		val current = getStatus()
 		if (current == STATUS_ENGLISH) {
 			return
 		}
-		lastStatus = current
+		if (recordCurrent) {
+			lastStatus = current
+		}
 		switchToEnglish()
 	}
 

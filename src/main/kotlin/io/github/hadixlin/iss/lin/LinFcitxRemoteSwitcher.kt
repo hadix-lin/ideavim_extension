@@ -6,7 +6,7 @@ import java.util.concurrent.TimeUnit
 
 class LinFcitxRemoteSwitcher : InputMethodSwitcher {
 
-	override fun storeCurrentThenSwitchToEnglish() {
+	override fun storeCurrentThenSwitchToEnglish(@Suppress("UNUSED_PARAMETER") recordCurrent: Boolean) {
 		switchToEnglish()
 	}
 

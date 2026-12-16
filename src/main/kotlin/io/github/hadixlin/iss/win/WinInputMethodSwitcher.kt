@@ -9,13 +9,13 @@ class WinInputMethodSwitcher(
 ) : InputMethodSwitcher {
 
 	private val english: Long = english ?: KEY_LAYOUT_US_DEFAULT
-	override fun storeCurrentThenSwitchToEnglish() {
+	override fun storeCurrentThenSwitchToEnglish(recordCurrent: Boolean) {
 		val hwnd = WinNative.INSTANCE.GetForegroundWindow() ?: return
 		val current = getCurrentInputSource(hwnd)
 		if (current == english) {
 			return
 		}
-		if (nonEnglish == null) {
+		if (recordCurrent && nonEnglish == null) {
 			nonEnglish = current
 		}
 		switchToInputSource(hwnd, english)

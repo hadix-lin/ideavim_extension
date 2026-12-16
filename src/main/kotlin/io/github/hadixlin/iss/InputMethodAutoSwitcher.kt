@@ -63,11 +63,13 @@ object InputMethodAutoSwitcher {
 
     private val exitInsertModeListener = object : CommandListener {
         override fun beforeCommandFinished(commandEvent: CommandEvent) {
-            handleModeChange()
+            val leftEditingMode = handleModeChange()
 
             val commandName = commandEvent.commandName
             if (!StringUtils.isBlank(commandName) && commandName in VIM_INSERT_EXIT_MODE_ACTION) {
-                executor?.execute { switcher.storeCurrentThenSwitchToEnglish() }
+                executor?.execute {
+                    switcher.storeCurrentThenSwitchToEnglish(recordCurrent = leftEditingMode)
+                }
             }
         }
     }
@@ -88,18 +90,30 @@ object InputMethodAutoSwitcher {
         }
     }
 
-    private fun handleModeChange() {
+    /**
+     * 跟踪模式切换。
+     *
+     * @return true 表示本次命令退出了 insert/replace 模式，此刻的输入法就是用户刚才在 insert 模式使用的输入法，
+     * 应作为下次进入 insert 模式时恢复的目标。
+     */
+    private fun handleModeChange(): Boolean {
         val mode = injector.vimState.mode
         val previousMode = lastMode
         lastMode = mode
+
+        if (previousMode != null && previousMode in EDITING_MODES && mode !in EDITING_MODES) {
+            return true
+        }
+
         if (!restoreInInsert || previousMode is Mode.INSERT || mode !is Mode.INSERT) {
-            return
+            return false
         }
         val editor = injector.editorGroup.getSelectedEditor()
         if (contextAware && editor != null && shouldSkipRestore(editor)) {
-            return
+            return false
         }
         executor?.execute { switcher.restore() }
+        return false
     }
 
     private fun shouldSkipRestore(editor: VimEditor): Boolean {
